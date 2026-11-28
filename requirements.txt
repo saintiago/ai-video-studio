@@ -22,6 +22,7 @@ faster-whisper==1.2.1
 
 # Gemini / Lyria tools (gen_music.py, gen_plates.py, gen_video.py)
 google-genai==3.6.1
+PyYAML==6.0.4
 
 # Mocap, pose and plate-prep tools
 opencv-python-headless==5.1.0.95
