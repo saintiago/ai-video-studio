@@ -1,0 +1,33 @@
+# Python 3.12. Versions are the ones the pipeline was built and tested with.
+#
+#   python3 -m venv .venv
+#   .venv/bin/pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu124
+#
+# The extra index gives the CUDA 12.4 builds of torch; drop it for CPU-only.
+# Not pip packages: ffmpeg + ffprobe, cloudflared (serves audio/video refs to Seedance),
+# and Blender 5.x for tools/blender_previs.py, previs_audit.py and render_measured_blender.py.
+
+# Core: generation, audit, assembly
+numpy==2.5.4
+soundfile==0.14.0
+pillow==13.0.0
+librosa==1.0.1
+scipy==1.18.1
+
+# Audio analysis (stems, word timestamps, sung-word check)
+torch==2.6.0
+torchaudio==2.6.0
+demucs==4.1.0
+faster-whisper==1.2.1
+
+# Gemini / Lyria tools (gen_music.py, gen_plates.py, gen_video.py)
+google-genai==3.6.1
+
+# Mocap, pose and plate-prep tools
+opencv-python-headless==5.1.0.95
+mediapipe==1.2.3
+torchvision==0.21.0
+transformers==5.24.1
+
+# Tests
+pytest

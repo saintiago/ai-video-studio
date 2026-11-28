@@ -1,0 +1,10 @@
+{
+  "name": "ai-video-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pipeline for AI music videos and directed narrative shorts: Blender striped-capsule previs, Lyria, Seedream plates, Seedance clips, AIST++ mocap, HyperFrames overlays, Demucs + faster-whisper audio analysis and FFmpeg assembly.",
+  "type": "commonjs",
+  "dependencies": {
+    "hyperframes": "^0.9.93"
+  }
+}

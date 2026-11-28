@@ -1,0 +1,116 @@
+{
+  "name": "Demo: 3-Actor Brutalist Hall + Motion Splicing + Sweeping Crane Camera",
+  "fps": 24,
+  "duration_s": 5.0,
+  "width": 1280,
+  "height": 720,
+  "actors": [
+    {
+      "name": "Protagonist_White",
+      "upper_color": [0.88, 0.90, 0.92],
+      "lower_color": [0.10, 0.11, 0.14],
+      "head_color": [0.76, 0.66, 0.60],
+      "accent_color": [0.10, 0.12, 0.15],
+      "start_pos": [-1.25, 0.25, 0.0],
+      "yaw_deg": 12.0,
+      "scale": 1.02,
+      "clips": [
+        {
+          "pkl": "shared/mocap/aistpp/motions/gPO_sFM_cAll_d12_mPO1_ch16.pkl",
+          "start_s": 0.0,
+          "dur_s": 2.5,
+          "target_bpm": 64.6
+        },
+        {
+          "pkl": "shared/mocap/aistpp/motions/gLH_sFM_cAll_d17_mLH4_ch12.pkl",
+          "start_s": 10.2,
+          "dur_s": 2.5,
+          "target_bpm": 64.6,
+          "blend_frames": 12
+        }
+      ]
+    },
+    {
+      "name": "Dancer_Right_Shadow",
+      "upper_color": [0.24, 0.28, 0.34],
+      "lower_color": [0.09, 0.10, 0.13],
+      "head_color": [0.70, 0.60, 0.55],
+      "accent_color": [0.25, 0.72, 1.0],
+      "start_pos": [1.35, 0.85, 0.0],
+      "yaw_deg": -16.0,
+      "scale": 0.98,
+      "clips": [
+        {
+          "pkl": "shared/mocap/aistpp/motions/gLH_sFM_cAll_d17_mLH4_ch12.pkl",
+          "start_s": 2.0,
+          "dur_s": 5.0,
+          "target_bpm": 64.6,
+          "mirror": true
+        }
+      ]
+    },
+    {
+      "name": "Lead_Pedestal_Sovereign",
+      "upper_color": [0.11, 0.12, 0.15],
+      "lower_color": [0.08, 0.09, 0.11],
+      "head_color": [0.78, 0.68, 0.62],
+      "accent_color": [0.92, 0.38, 0.14],
+      "start_pos": [0.05, 3.60, 0.85],
+      "yaw_deg": 0.0,
+      "scale": 0.96,
+      "static_pose": "arms_crossed"
+    }
+  ],
+  "set": {
+    "preset": "brutalist_hall",
+    "floor_color": [0.05, 0.07, 0.09],
+    "wall_color": [0.11, 0.13, 0.16],
+    "neon_color": [0.22, 0.70, 1.0],
+    "ambient_color": [0.012, 0.020, 0.034],
+    "props": [
+      {
+        "name": "Central_Boulder_Pedestal",
+        "type": "boulder",
+        "loc": [0.05, 3.60, 0.25],
+        "scale": [1.15, 0.95, 0.65]
+      }
+    ],
+    "lights": [
+      {
+        "name": "Overhead_Cobalt_Key",
+        "type": "AREA",
+        "loc": [0.0, 1.8, 5.2],
+        "look_at": [0.0, 1.4, 0.8],
+        "energy": 950,
+        "color": [0.34, 0.72, 1.0],
+        "size": 4.2
+      },
+      {
+        "name": "Terracotta_Rim_Right",
+        "type": "AREA",
+        "loc": [4.2, 3.8, 2.4],
+        "look_at": [0.0, 1.5, 1.2],
+        "energy": 520,
+        "color": [1.0, 0.42, 0.16],
+        "size": 2.4
+      },
+      {
+        "name": "Lead_Back_Halo",
+        "type": "SPOT",
+        "loc": [0.05, 6.4, 4.4],
+        "look_at": [0.05, 3.6, 1.9],
+        "energy": 1400,
+        "color": [0.42, 0.82, 1.0]
+      }
+    ]
+  },
+  "camera": {
+    "mode": "crane_arc",
+    "lens_mm": 35.0,
+    "pos_start": [-2.4, -3.9, 1.05],
+    "pos_end": [2.2, -3.1, 2.45],
+    "arc_pull": 0.45,
+    "target_start": [0.0, 1.5, 1.15],
+    "target_end": [0.05, 2.0, 1.35]
+  }
+}
