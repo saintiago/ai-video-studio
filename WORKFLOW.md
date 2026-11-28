@@ -73,6 +73,27 @@ Every tool takes explicit paths or a `--project`; nothing is tied to one machine
 - **Auto-Generated Director Prompt:**
   - `blender_previs.py` automatically outputs `seedance_prompt.txt` containing the proven **Translation Directive + Colour Key** + `blockout_manifest.json`.
 
+### What a scene JSON can express
+World units are metres, Z up; an actor at `yaw_deg: 0` faces `-Y`. The demo scenes in `shared/previs_demos/` show the overall shape.
+
+| Where | Key | Meaning |
+|---|---|---|
+| actor waypoint | `pos`, `yaw_deg`, `pose` | Where the actor stands, which way the body faces, and the pose. Built-in poses: `relaxed`, `arms_crossed`, `point_right`, `plead_open`, `hands_up`, `seated` (hands in lap), `seated_table` (forearms on a table) |
+| | `lean_deg` | Upper body leans forward (+) or back (-) from the hips |
+| | `head_yaw_deg`, `head_pitch_deg` | Head turns left (+) / right (-) and nods down (+) / up (-) without turning the body: eyelines |
+| | `pitch_deg` | Whole body tips forward (+, face down) or backward (-, on its back); raise `pos` Z to lay it on a table |
+| scene | `poses` | Your own poses: `{"name": {"base": "seated", "joints": {"19": [x, y, z], ...}}}`. Joint positions are in the actor's frame (+X its left, -Y forward, Z above the floor); 18/19 elbows, 20/21 wrists, 22/23 hands |
+| actor | `limbs` | `none`, `arms_only`, `arms_legs`. Seated or lying actors need `arms_legs`, otherwise the body capsule stretches from the feet |
+| | `head_prop`, `hand_prop` | A block on the face (`sunglasses`, or a generic band) or in a hand. `"visible": [[t0, t1], ...]` shows it for part of the scene (glasses coming off, an object handed over) |
+| set prop | `type` | `box`, `cylinder`, `boulder`, `car`, `screen` (an upright panel for `image`) |
+| | `waypoints` | Animate `pos`, `yaw_deg` or `rot_deg: [x, y, z]`, and `scale` |
+| | `pivot` | Hinge point: the waypoints then turn the prop about that point (a door, a book cover, a lid) |
+| | `visible` | `[[t0, t1], ...]` seconds the prop exists |
+| | `image`, `emit` | A still picture on the prop (a monitor showing another camera's view), and how brightly a prop glows. A glowing ceiling slab lights an enclosed room |
+| shot | `mode` | `static`, `dolly_push`, `handheld`, `crane_arc`; `target_actor` + `target_joint` keeps a joint framed |
+
+**What a blockout cannot express** (say it in the shot's `action` text instead, which goes into the prompt): fingers and faces, cloth, anything that changes shape, walk cycles (actors glide), and contact (hands do not grip, bodies pass through each other). Capsule heads are large, so frame close-ups from about `1.2m` with `45–70mm`; a tighter lens shows only stripes. Each section is its own scene: where everyone stands at the end of one must be typed in as the start of the next.
+
 ### Dance / Mocap Mode (`--style mannequin` + AIST++ SMPL)
 - For choreographed dance music-video cuts, slice **one unbroken** `30s–45s` AIST++ `sFM` routine at non-overlapping wall-clock offsets (half-time `~65 BPM` popping/hip-hop looks heaviest on `125–135 BPM` electronic tracks).
 - `tools/render_mocap_dance.py` and `tools/render_smpl_flyovers.py` render mannequin clips into `mocap_clips/`; name the chosen clip in the shot's `video_ref`.

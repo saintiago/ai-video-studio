@@ -8,6 +8,8 @@ Supports two visual styles:
      - Crisp white eye dots showing exact facing / sightline
      - Optional minimal rod limbs (`none`, `arms_only`, `arms_legs`) so AI invents natural human motion
      - Color-coded primitive props (glasses, weapon, vehicle, set blocks) on neutral flat grey set
+     - Seated poses, scene-defined poses, leaning, head turns and nods (eyelines), lying down
+     - Props that hinge (`pivot`), rotate, scale, appear and disappear (`visible`), or show a still image (`screen`)
      - Multi-shot camera cuts via Blender Timeline Markers (smear-free motion blur across cuts!)
      - Baked real camera Depth of Field (DOF) + Motion Blur
      - Auto-generates `seedance_prompt.txt` with Colour Key + Translation Directive!
@@ -140,6 +142,11 @@ def lerp_angle_deg(a0: float, a1: float, u: float) -> float:
     return a0 + diff * u
 
 
+def is_visible(spans, t: float) -> bool:
+    """`spans` is a list of [t0, t1] second ranges; None means always visible."""
+    return spans is None or any(float(a) <= t < float(b) for a, b in spans)
+
+
 def resolve_color(val, fallback: tuple[float, float, float]) -> tuple[float, float, float]:
     if val is None:
         return fallback
@@ -241,8 +248,83 @@ def make_neutral_j24() -> np.ndarray:
     return Jb
 
 
+# Scene-defined poses, filled by register_custom_poses() from the scene JSON `poses` block.
+CUSTOM_POSES: dict[str, np.ndarray] = {}
+
+# Joints that move with the upper body when an actor leans from the hips.
+UPPER_BODY = [3, 6, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+
+
+def make_seated_j24(arms: str = "lap", seat_h: float = 0.46) -> np.ndarray:
+    """Sitting on a seat `seat_h` above the floor: pelvis over the actor origin, knees toward -Y.
+
+    arms: 'lap' (hands on thighs) or 'table' (forearms resting on a 0.75m table in front).
+    """
+    Jb = make_neutral_j24()
+    pelvis_z = seat_h + 0.09
+    Jb[[0] + UPPER_BODY, 2] -= float(Jb[0, 2]) - pelvis_z
+    for side, hip, knee, ankle, foot in ((1.0, 1, 4, 7, 10), (-1.0, 2, 5, 8, 11)):
+        Jb[hip] = Jb[0] + np.array([side * 0.095, 0.0, -0.065], dtype=np.float32)
+        Jb[knee] = Jb[hip] + np.array([side * 0.03, -0.42, 0.0], dtype=np.float32)
+        Jb[ankle] = [Jb[knee][0], Jb[knee][1] - 0.03, 0.07]
+        Jb[foot] = Jb[ankle] + np.array([side * 0.02, -0.14, -0.045], dtype=np.float32)
+    chest_z = float(Jb[6, 2]) + 0.06
+    if arms == "table":
+        Jb[18] = [ 0.29, -0.16, 0.86]; Jb[20] = [ 0.17, -0.44, 0.80]; Jb[22] = [ 0.10, -0.52, 0.80]
+        Jb[19] = [-0.29, -0.16, 0.86]; Jb[21] = [-0.17, -0.44, 0.80]; Jb[23] = [-0.10, -0.52, 0.80]
+    else:
+        Jb[18] = [ 0.25, -0.03, chest_z - 0.24]; Jb[20] = [ 0.17, -0.27, pelvis_z + 0.10]; Jb[22] = [ 0.14, -0.36, pelvis_z + 0.09]
+        Jb[19] = [-0.25, -0.03, chest_z - 0.24]; Jb[21] = [-0.17, -0.27, pelvis_z + 0.10]; Jb[23] = [-0.14, -0.36, pelvis_z + 0.09]
+    return Jb
+
+
+def register_custom_poses(poses_cfg: dict) -> None:
+    """Scene JSON `poses`: {"name": {"base": "<built-in or earlier custom pose>", "joints": {"19": [x, y, z], ...}}}.
+
+    Joint positions are meters in the actor's own frame: +X is the actor's left, -Y is forward,
+    Z is height above the floor, the origin is on the floor under the pelvis. Joint numbers are
+    the SMPL-24 indices listed at the top of this file (18/19 elbows, 20/21 wrists, 22/23 hands).
+    """
+    CUSTOM_POSES.clear()
+    for name, spec in (poses_cfg or {}).items():
+        J = make_pose_j24(spec.get("base", "relaxed"))
+        for jid, xyz in spec.get("joints", {}).items():
+            J[int(jid)] = xyz
+        CUSTOM_POSES[name] = J
+
+
+def add_head_markers(J: np.ndarray, head_yaw_deg: float = 0.0, head_pitch_deg: float = 0.0) -> np.ndarray:
+    """Return (26, 3): the 24 joints plus two markers left/right of the head that carry its facing.
+
+    head_yaw_deg turns the head toward the actor's left (+) or right (-); head_pitch_deg nods it
+    down (+) or up (-). Without the markers the head would always face where the shoulders face.
+    """
+    J = J.copy()
+    neck, head = J[12].copy(), J[15].copy()
+    up = head - neck
+    left = J[16] - J[17]
+    left = left - up * float(np.dot(left, up) / max(1e-8, float(np.dot(up, up))))
+    left /= max(1e-6, float(np.linalg.norm(left)))
+    if abs(head_pitch_deg) > 1e-3:
+        fwd = np.cross(left, up / max(1e-6, float(np.linalg.norm(up))))
+        a = math.radians(head_pitch_deg)
+        up = up * math.cos(a) + fwd * float(np.linalg.norm(up)) * math.sin(a)
+        J[15] = neck + up
+    if abs(head_yaw_deg) > 1e-3:
+        axis = up / max(1e-6, float(np.linalg.norm(up)))
+        a = math.radians(head_yaw_deg)
+        left = left * math.cos(a) + np.cross(axis, left) * math.sin(a)
+    return np.concatenate([J, (J[15] + left * 0.1)[None, :], (J[15] - left * 0.1)[None, :]], axis=0)
+
+
 def make_pose_j24(pose: str = "relaxed") -> np.ndarray:
     """Build clean canonical poses in Blender Z-up meters (facing -Y) for waypoint-driven blocking."""
+    if pose in CUSTOM_POSES:
+        return CUSTOM_POSES[pose].copy()
+    if pose == "seated":
+        return make_seated_j24("lap")
+    if pose == "seated_table":
+        return make_seated_j24("table")
     Jb = make_neutral_j24()
     # Slight natural stance
     Jb[1, 0] += 0.02; Jb[4, 0] += 0.04; Jb[7, 0] += 0.05; Jb[10, 0] += 0.05
@@ -303,9 +385,14 @@ def make_static_arms_crossed(n_frames: int) -> np.ndarray:
 def build_waypoint_motion(actor_cfg: dict, n_frames: int, fps: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Build smooth keyframed blocking from JSON `waypoints`:
-      [{"t": 0.0, "pos": [0, 0, 0], "yaw_deg": 0, "pose": "relaxed", "head_yaw_deg": 0, "lean_deg": 0}, ...]
+      [{"t": 0.0, "pos": [0, 0, 0], "yaw_deg": 0, "pose": "relaxed", "head_yaw_deg": 0, "head_pitch_deg": 0,
+        "lean_deg": 0, "pitch_deg": 0}, ...]
+      pose            a built-in pose, `seated` / `seated_table`, or a scene-defined pose (see register_custom_poses)
+      lean_deg        upper body leans forward (+) or back (-) from the hips
+      head_yaw_deg    head turns to the actor's left (+) or right (-); head_pitch_deg nods down (+)
+      pitch_deg       whole body tips forward (+, face down) or backward (-, on the back)
     Returns:
-      - traj: (n_frames, 24, 3) full 24-joint coordinates
+      - traj: (n_frames, 26, 3) the 24 joints plus two head-facing markers
       - root_pos: (n_frames, 3) actor ground root position
       - root_yaw: (n_frames,) actor heading yaw in radians (0 = facing -Y)
     """
@@ -318,8 +405,11 @@ def build_waypoint_motion(actor_cfg: dict, n_frames: int, fps: int) -> tuple[np.
             "pose": actor_cfg.get("static_pose", "relaxed"),
         }]
     sc = float(actor_cfg.get("scale", 1.0))
-    traj = np.zeros((n_frames, 24, 3), dtype=np.float32)
+    traj = np.zeros((n_frames, 26, 3), dtype=np.float32)
     root_pos = np.zeros((n_frames, 3), dtype=np.float32)
+
+    def blend(key: str, w0: dict, w1: dict, u: float) -> float:
+        return float(w0.get(key, 0.0)) * (1.0 - u) + float(w1.get(key, 0.0)) * u
     root_yaw = np.zeros((n_frames,), dtype=np.float32)
 
     pose_cache: dict[str, np.ndarray] = {}
@@ -364,8 +454,20 @@ def build_waypoint_motion(actor_cfg: dict, n_frames: int, fps: int) -> tuple[np.
             J[[18, 20, 22], 2] += gest
             J[[19, 21, 23], 2] -= gest * 0.6
 
+        # Lean from the hips: the upper body rotates about the pelvis, legs stay planted
+        lean_deg = blend("lean_deg", w0, w1, u)
+        if abs(lean_deg) > 1e-3:
+            lr = math.radians(lean_deg)
+            cl, sl = math.cos(lr), math.sin(lr)
+            dy = J[UPPER_BODY, 1] - J[0, 1]
+            dz = J[UPPER_BODY, 2] - J[0, 2]
+            J[UPPER_BODY, 1] = J[0, 1] + dy * cl - dz * sl
+            J[UPPER_BODY, 2] = J[0, 2] + dy * sl + dz * cl
+
+        J = add_head_markers(J, blend("head_yaw_deg", w0, w1, u), blend("head_pitch_deg", w0, w1, u))
+
         # Optional lie_down pitch (e.g., captive on ground)
-        pitch_deg = float(w0.get("pitch_deg", 0.0)) * (1.0 - u) + float(w1.get("pitch_deg", 0.0)) * u
+        pitch_deg = blend("pitch_deg", w0, w1, u)
         if abs(pitch_deg) > 1e-3:
             pr = math.radians(pitch_deg)
             cp, sp = math.cos(pr), math.sin(pr)
@@ -373,7 +475,8 @@ def build_waypoint_motion(actor_cfg: dict, n_frames: int, fps: int) -> tuple[np.
             z_old = J[:, 2].copy()
             J[:, 1] = y_old * cp - z_old * sp
             J[:, 2] = y_old * sp + z_old * cp
-            J[:, 2] -= float(J[:, 2].min()) - 0.14
+            # Rest the lowest joint on the surface; the body thickness (0.14) eases in so a fall does not pop
+            J[:, 2] -= float(J[:, 2].min()) - 0.14 * min(1.0, abs(pitch_deg) / 45.0)
 
         yaw_rad = math.radians(yaw_deg)
         J = rotate_xy_z(J, yaw_rad)
@@ -474,6 +577,21 @@ def make_mat(name: str, rgb: tuple[float, float, float], roughness: float = 0.78
     return m
 
 
+def make_image_mat(name: str, image_path: Path, emit_strength: float = 1.0):
+    """Flat self-lit material showing a still image (a monitor, a photo, a sign)."""
+    m = bpy.data.materials.new(name)
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    emit = nt.nodes.new("ShaderNodeEmission")
+    emit.inputs["Strength"].default_value = emit_strength
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(str(image_path.resolve()))
+    nt.links.new(tex.outputs["Color"], emit.inputs["Color"])
+    nt.links.new(emit.outputs["Emission"], out.inputs["Surface"])
+    return m
+
+
 def make_striped_mat(name: str, rgb: tuple[float, float, float], stripe_scale: float = 1.15, emit_strength: float = 1.0):
     """
     Create Lundstrom-style vivid high-contrast diagonal-striped material.
@@ -550,7 +668,8 @@ def frame_head_basis(pts: np.ndarray) -> tuple[Vector, Vector, Vector, Vector, M
     if up_v.length < 1e-4:
         up_v = Vector((0, 0, 1))
     up_v.normalize()
-    left_v = Vector((pts[16] - pts[17]).tolist())
+    # Waypoint actors carry two head-facing markers (joints 24/25); mocap clips fall back to the shoulders.
+    left_v = Vector(((pts[24] - pts[25]) if len(pts) > 24 else (pts[16] - pts[17])).tolist())
     if left_v.length < 1e-4:
         left_v = Vector((1, 0, 0))
     left_v.normalize()
@@ -695,12 +814,24 @@ def build_striped_capsule_actor(actor_cfg: dict, traj: np.ndarray, actor_idx: in
         if hand_prop_cfg.get("description"):
             prop_notes.append(hand_prop_cfg["description"])
 
+    # Props can be on screen for part of the scene only: `"visible": [[t0, t1], ...]` in seconds.
+    fps = float(actor_cfg.get("_fps", 24))
+    timed_props = []
+    for cfg_p, obj_p in ((head_prop_cfg, head_prop_obj[0] if head_prop_obj else None),
+                         (hand_prop_cfg, hand_prop_obj[0] if hand_prop_obj else None)):
+        if cfg_p and obj_p is not None and cfg_p.get("visible") is not None:
+            timed_props.append((obj_p, tuple(obj_p.scale), cfg_p["visible"]))
+
     # Keyframe every frame cleanly (frames 1..N)
     z_axis = Vector((0.0, 0.0, 1.0))
     n_f = len(traj)
     for fi in range(n_f):
         fr = fi + 1
         pts = traj[fi]
+
+        for obj_p, base_scale, spans in timed_props:
+            obj_p.scale = base_scale if is_visible(spans, fi / fps) else (0.0, 0.0, 0.0)
+            obj_p.keyframe_insert(data_path="scale", frame=fr)
 
         # Torso capsule runs from feet-mid (or pelvis if legs enabled) up to neck
         p_neck = Vector(pts[12].tolist())
@@ -712,8 +843,10 @@ def build_striped_capsule_actor(actor_cfg: dict, traj: np.ndarray, actor_idx: in
         body_up = body_v.normalized()
 
         h_center, left_v, fwd_v, head_up, rot_m = frame_head_basis(pts)
-        # Orthonormal body basis so diagonal stripes rotate rigidly with actor's yaw!
-        b_left = body_up.cross(fwd_v)
+        # Orthonormal body basis from the shoulders, so the stripes follow the body's yaw
+        # and stay put when only the head turns.
+        sh_left = Vector((pts[16] - pts[17]).tolist())
+        b_left = sh_left - body_up * sh_left.dot(body_up)
         if b_left.length < 1e-4:
             b_left = left_v.copy()
         b_left.normalize()
@@ -924,9 +1057,12 @@ def build_set(set_cfg: dict, n_frames: int, fps: int, style: str) -> list[dict]:
         rot_deg = tuple(pr.get("rot_deg", [0, 0, 0]))
 
         p_col_val = pr.get("color")
-        if p_col_val is not None:
+        if pr.get("image"):
+            pmat = make_image_mat(f"PropImg_{pi}", Path(pr["image"]), float(pr.get("emit", 1.0)))
+        elif p_col_val is not None:
             prgb = resolve_color(p_col_val, (0.25, 0.25, 0.27))
-            pmat = make_mat(f"PropMat_{pi}", prgb, roughness=0.75, emit=0.55 if style == "striped_capsule" else 0.0)
+            pmat = make_mat(f"PropMat_{pi}", prgb, roughness=0.75,
+                            emit=float(pr.get("emit", 0.55 if style == "striped_capsule" else 0.0)))
         else:
             pmat = m_wall if preset == "neutral_blockout" else m_stone
 
@@ -955,6 +1091,11 @@ def build_set(set_cfg: dict, n_frames: int, fps: int, style: str) -> list[dict]:
             elif kind == "boulder":
                 bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0, location=loc, scale=sc)
                 bpy.ops.object.shade_flat()
+            elif kind == "screen":
+                # Upright flat panel facing -Y, `scale` = [width, _, height]; made for `image` textures
+                bpy.ops.mesh.primitive_plane_add(size=1.0, location=loc, rotation=(math.pi / 2, 0, 0))
+                bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+                bpy.context.active_object.scale = (sc[0], 1.0, sc[2])
             else:
                 bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc, scale=sc)
             o = bpy.context.active_object
@@ -962,9 +1103,27 @@ def build_set(set_cfg: dict, n_frames: int, fps: int, style: str) -> list[dict]:
             o.rotation_euler = tuple(math.radians(a) for a in rot_deg)
             o.data.materials.append(pmat)
 
-        # Optional animated waypoints for props (e.g. drifting car, sliding door)
-        if "waypoints" in pr:
-            wps = sorted(pr["waypoints"], key=lambda w: float(w["t"]))
+        # A hinge: the prop is parented to an empty at `pivot` and the waypoints move that empty
+        # (a door swings about its edge instead of spinning about its middle).
+        if pr.get("pivot") is not None:
+            hinge = bpy.data.objects.new(f"{o.name}_pivot", None)
+            hinge.location = tuple(pr["pivot"])
+            bpy.context.scene.collection.objects.link(hinge)
+            bpy.context.view_layer.update()
+            world = o.matrix_world.copy()
+            o.parent = hinge
+            o.matrix_parent_inverse = hinge.matrix_world.inverted()
+            o.matrix_world = world
+            animated = hinge
+        else:
+            animated = o
+
+        # Optional animation: `waypoints` move/rotate/scale the prop, `visible` shows it for part of the scene.
+        #   waypoint keys: pos (required), yaw_deg or rot_deg [x, y, z], scale [x, y, z]
+        if "waypoints" in pr or pr.get("visible") is not None:
+            wps = sorted(pr.get("waypoints", [{"t": 0.0, "pos": list(animated.location)}]), key=lambda w: float(w["t"]))
+            base_scale = Vector(animated.scale)
+            base_rot = tuple(animated.rotation_euler)
             for fi in range(n_frames):
                 t = fi / float(fps)
                 if t <= float(wps[0]["t"]):
@@ -980,11 +1139,21 @@ def build_set(set_cfg: dict, n_frames: int, fps: int, style: str) -> list[dict]:
                             u = smoothstep((t - t0) / max(1e-5, t1 - t0))
                             break
                 p0 = Vector(w0["pos"]); p1 = Vector(w1["pos"])
-                o.location = p0.lerp(p1, u)
-                yaw = lerp_angle_deg(float(w0.get("yaw_deg", 0.0)), float(w1.get("yaw_deg", 0.0)), u)
-                o.rotation_euler = (0.0, 0.0, math.radians(yaw))
-                o.keyframe_insert(data_path="location", frame=fi + 1)
-                o.keyframe_insert(data_path="rotation_euler", frame=fi + 1)
+                animated.location = p0.lerp(p1, u)
+                if "rot_deg" in w0 or "rot_deg" in w1:
+                    r0 = w0.get("rot_deg", [0.0, 0.0, 0.0]); r1 = w1.get("rot_deg", r0)
+                    animated.rotation_euler = tuple(math.radians(lerp_angle_deg(float(a), float(b), u)) for a, b in zip(r0, r1))
+                elif "yaw_deg" in w0 or "yaw_deg" in w1:
+                    yaw = lerp_angle_deg(float(w0.get("yaw_deg", 0.0)), float(w1.get("yaw_deg", 0.0)), u)
+                    animated.rotation_euler = (0.0, 0.0, math.radians(yaw))
+                else:
+                    animated.rotation_euler = base_rot
+                s0 = Vector(w0.get("scale", base_scale)); s1 = Vector(w1.get("scale", s0))
+                scale_now = s0.lerp(s1, u)
+                animated.scale = scale_now if is_visible(pr.get("visible"), t) else (0.0, 0.0, 0.0)
+                animated.keyframe_insert(data_path="location", frame=fi + 1)
+                animated.keyframe_insert(data_path="rotation_euler", frame=fi + 1)
+                animated.keyframe_insert(data_path="scale", frame=fi + 1)
 
         if pr.get("colour_key") or pr.get("ref_tag"):
             prop_summaries.append({
@@ -1283,6 +1452,7 @@ def main():
         mb_cfg["enabled"] = True
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    register_custom_poses(cfg.get("poses", {}))
     configure_render(args.engine, w, h, fps, n_frames, args.samples, mb_cfg, style=style)
     prop_summaries = build_set(cfg.get("set", {}), n_frames, fps, style)
 
@@ -1291,6 +1461,7 @@ def main():
     actor_trajs: dict[str, np.ndarray] = {}
     actor_summaries: list[dict] = []
     for ai, acfg in enumerate(cfg.get("actors", [])):
+        acfg["_fps"] = fps
         traj = build_actor_motion(acfg, n_frames, fps)
         actor_trajs[acfg["name"]] = traj
         if style == "striped_capsule":
