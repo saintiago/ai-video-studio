@@ -1,7 +1,14 @@
 # Phase 2 — The Lyrics
 
-Carry the approved idea into verses: its progression, its conflict and its message, in lines that each
-come from the pool. The loop, the critic's rules and the approval commands are in
+Write a song people want to shout along to. The approved idea and the pool are where its lines come from;
+they are not a story the lyrics owe the listener.
+
+**The song comes first.** The job is a catchy, punchy song. A listener who catches a reference gets an
+easter egg; one who does not still has a hook and a punchline. No line exists to explain the plot, a number's
+unit, a cause or who is who: the idea file and the video carry the story. When a draft is hard to follow but
+impossible to forget, it is finished; when it is clear and forgettable, it is not.
+
+The loop, the critic's rules and the approval commands are in
 [WORKFLOW.md](../WORKFLOW.md#from-idea-to-video-the-seven-phases); this file holds what is specific to the phase.
 
 - **Reads:** `creative/idea.json`, `creative/pool.json` (the idea must be approved)
@@ -10,9 +17,9 @@ come from the pool. The loop, the critic's rules and the approval commands are i
 
 ## 1. Plan the form
 
-Before any line: who sings and to whom, which section carries which beat, where the reveal is held back
-until, the syllable count and rhyme scheme each section aims for. Write it in `voice` and `form`. The chorus
-carries the message without saying it.
+Before any line: who sings and to whom, what the hook is and how often it returns, which section draws on
+which beat, the syllable count and rhyme scheme each section aims for. Write it in `voice` and `form`. Start
+from the hook and build outward; a section that only connects two others is cut.
 
 ## 2. Mine lines
 
@@ -56,18 +63,19 @@ measurements are English only and say nothing final about rhythm: that is settle
 
 | Item | 5 means |
 |---|---|
-| Source | Every line is built on its pool entry, and the entry is visible in the line; nothing is filler |
-| Punch | Each couplet lands; the weakest line of every section is named and it is still good |
-| Progression | The sections follow the beats; what the listener knows changes; the reveal is not spent early |
-| Cohesion | One voice throughout; motifs return changed, not repeated |
-| Rhyme | The scheme holds; rhymes are unforced and unworn; multi-syllable rhymes where the style wants them |
-| Rhythm | Paired lines match in length and stress; a line can be sung in one breath |
-| Hook | The chorus stays in the head and carries the message without stating it |
-| Own words | Nothing echoes a line of a reference; no stock phrase survives |
+| Hook | Heard once, it is stuck. It returns often, and each return is wanted |
+| Punch | Every couplet is a punchline, a chant or a turn; the weakest line of every section is named and it is still good |
+| Shout-along | A crowd could join in by the second chorus: short phrases, answers to call out, a word to yell |
+| Drive | Each section raises the energy or changes the game; nothing explains, nothing only connects |
+| Rhyme | The scheme holds; rhymes are unforced; worn rhymes only where the genre's emptiness is the joke |
+| Rhythm | Paired lines match in length and stress; a line can be sung in one breath at the song's tempo |
+| Easter eggs | The references are there for whoever knows them and cost nothing for whoever does not; no line needs a footnote to work |
+| Own words | Nothing echoes a line of a reference; no stock phrase survives unless it is doing deliberate work |
 | Fit | It keeps every fixed point of the brief and suits the form of the genre: line length, chorus habit, who answers whom |
 
 The critic reads the measurements in `lyrics.md` next to the lines. For Rhyme and Rhythm it cites the table;
-for Punch it quotes the line.
+for Punch it quotes the line. The critic does not ask whether a listener can follow the story, and marks
+down any line that is there to explain.
 
 ## 6. What the owner receives
 
