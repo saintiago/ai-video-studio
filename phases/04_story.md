@@ -10,18 +10,20 @@ holds what is specific to the phase.
 - **Owner approves:** yes. The pitch is the owner's choice; the developed story is approved before the
   screenplay is written on it.
 
-## The principle: the song already tells its story
+## The principle: a charge, not a plot
 
-The video does not illustrate the lyrics line by line, and it does not explain the song. It runs beside the
-song: one situation, one place to start, and a change the viewer can follow with the sound off. Where the
-words name a thing, the picture may show it, show its consequence, or show something else that rhymes with
-it. A viewer who gets the references is rewarded; nobody is lectured.
+Nobody watches a music video to follow carefully what changes. The viewer wants a full charge straight to
+the eyes: strong pictures, one after another, never three minutes of the same thing. So the "story" of a
+video is a ride:
+- **Variety per second.** The picture changes often. A list in the lyrics can be a shot per item.
+- **A world per section.** Each verse and each chorus has its own place, look and kind of image.
+- **Every chorus bigger** than the one before: more of her, more people, more scale, more motion.
+- **Stillness is a twist.** Where the music drops out, the picture stops too. Used rarely, it hits hardest.
+- **The through-line is an easter egg.** What connects the worlds is there for a second viewing and is
+  never explained. The video does not act out the song's meaning.
 
-The story must be something the tools can make. So it stays small:
-- **Few characters.** One lead who holds her look in every shot; others only if the story needs them.
-- **Few locations,** each with a look that can be stated in two sentences and reused.
-- **What happens is seen,** not said: an action, a change in the room, a thing that appears or is gone.
-- **Simple while she speaks or sings.** Performance shots keep the face visible and the camera calm.
+What keeps it makeable is not a small story but a fixed lead: one character who holds her look through
+every world, and performance shots that keep her face visible while she speaks or sings.
 
 ## 1. Research
 
@@ -34,10 +36,10 @@ Add to the pool only what the story needs and the pool lacks:
 
 ## 2. Pitch first
 
-Write eight to ten pitches that differ in kind (another world, another role for the lead, another way the
-escalation is shown), each three lines:
-- **The situation** in one sentence.
-- **What we watch change** from first chorus to last.
+Write four to six pitches that differ in kind (another visual universe, another way of filling the verses,
+another kind of chorus spectacle), each three lines:
+- **The universe:** what every picture has in common, in one sentence.
+- **The hits:** what the verses, the choruses and the drop look like.
 - **The picture you would remember.**
 
 The owner picks one or two. Do not develop anything before that.
@@ -72,13 +74,13 @@ sections with no scene and motifs never shown.
 
 | Item | The question |
 |---|---|
-| Pull | Would you watch it to the end, and show it to someone? |
-| Beside the song | Does it add to the words instead of acting them out or explaining them? |
-| Progression | Sound off, can you tell each scene is bigger than the last, and where it turns? |
+| Charge | Does every few seconds bring a picture strong enough to stop a thumb? |
+| Variety | Does each section have its own world, and does nothing run long enough to go flat? |
+| Escalation | Is each chorus bigger than the last, with the drop as the one still point? |
 | Images | Is there one picture per scene worth a thumbnail? |
 | The lead | Is she recognisable, in character, and doing something in every scene? |
-| Makeable | Few characters and locations, nothing the video model is known to fail at, simple performance shots |
-| Open | Does it leave something for the viewer to finish? |
+| Makeable | One fixed lead, nothing the video model is known to fail at, simple performance shots |
+| Easter eggs | Is there a through-line to find on a second viewing, never explained? |
 | Fit | Does it carry the idea's mood and the owner's fixed points? |
 
 ```bash
