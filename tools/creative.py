@@ -31,6 +31,7 @@ import prosody  # noqa: E402
 PHASES = {
     "idea": {"files": ["idea.json"], "needs": []},
     "lyrics": {"files": ["lyrics.json"], "needs": ["idea"]},
+    "song": {"files": ["song.json"], "needs": ["lyrics"]},
 }
 QUOTE_WORDS = 15  # longest verbatim quote kept in the pool
 
@@ -166,6 +167,51 @@ def check_lyrics(files: Files) -> tuple[list, list, list]:
     return errors, warns, info
 
 
+def check_song(files: Files) -> tuple[list, list, list]:
+    errors, warns, info = [], [], []
+    pool, song = files.load("pool.json"), files.load("song.json")
+    if song is None:
+        return ["song.json is missing"], warns, info
+    known = {e.get("id") for e in (pool or {}).get("entries", [])}
+    prompts = _ids(song.get("prompts"), "prompt", errors)
+    if not prompts:
+        errors.append("the song has no prompts")
+    for key, p in prompts.items():
+        for field in ("axis", "style"):
+            if not p.get(field):
+                errors.append(f"prompt {key} has no {field}")
+        _draws(f"prompt {key}", p.get("draws"), known, errors)
+    project = files.creative.parent
+    for t in song.get("takes") or []:
+        if t.get("prompt") not in prompts:
+            errors.append(f"take {t.get('file')} names prompt {t.get('prompt')}, which does not exist")
+        if not (project / str(t.get("file"))).exists():
+            warns.append(f"take {t.get('file')} is not on disk")
+    chosen = song.get("chosen") or {}
+    if not chosen.get("file"):
+        warns.append("no take chosen yet")
+    elif not song.get("master") or not (project / song["master"]).exists():
+        errors.append("a take is chosen but the master file is missing")
+    info.append(f"{len(prompts)} prompts, {len(song.get('takes') or [])} takes")
+    return errors, warns, info
+
+
+def render_song(files: Files) -> str:
+    song = files.load("song.json")
+    out = ["# The song", "", "## Prompts", "", "| Id | What it varies | Style | Draws on |", "|---|---|---|---|"]
+    out += [f"| {p.get('id')} | {p.get('axis', '')} | {p.get('style', '')} | {_cite(p.get('draws'))} |"
+            for p in song.get("prompts", [])]
+    out += ["", "## Takes", "", "| File | Prompt | Length | Tempo | Words heard | Owner |", "|---|---|---|---|---|---|"]
+    for t in song.get("takes") or []:
+        m = t.get("measured") or {}
+        out.append(f"| {t.get('file')} | {t.get('prompt')} | {m.get('duration_s', '')} | {m.get('bpm', '')} | "
+                   f"{m.get('words_heard', '')} | {t.get('owner', '')} |")
+    chosen = song.get("chosen") or {}
+    out += ["", f"**Chosen.** {chosen.get('file', 'nothing yet')}. {chosen.get('why', '')}", "",
+            f"**Master.** {song.get('master', '')}"]
+    return "\n".join(out) + "\n"
+
+
 def _cite(draws) -> str:
     return " ".join(f"`{d}`" for d in draws or [])
 
@@ -206,7 +252,8 @@ def render_lyrics(files: Files) -> str:
     return "\n".join(out) + "\n"
 
 
-CHECKS = {"idea": (check_idea, render_idea, "idea"), "lyrics": (check_lyrics, render_lyrics, "lyrics")}
+CHECKS = {"idea": (check_idea, render_idea, "idea"), "lyrics": (check_lyrics, render_lyrics, "lyrics"),
+          "song": (check_song, render_song, "song")}
 
 
 def run_check(phase: str, files: Files) -> list:
@@ -277,6 +324,9 @@ def cmd_approve(project: Path, phase: str, candidate: str | None, note: str) -> 
             print(f"{phase} is built on {need}, which is {phase_status(creative, need, state)}; approve that first")
             return 1
     if run_check(phase, files):
+        return 1
+    if phase == "song" and not ((files.load("song.json") or {}).get("chosen") or {}).get("file"):
+        print("the song cannot be approved before the owner has chosen a take")
         return 1
     for name in PHASES[phase]["files"]:
         src = files.path(name)

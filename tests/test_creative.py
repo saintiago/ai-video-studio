@@ -179,7 +179,32 @@ def test_long_quote_warns(tmp_path):
 def status(project: Path) -> dict:
     c = project / "creative"
     state = creative.load_state(c)
-    return {p: creative.phase_status(c, p, state) for p in creative.PHASES}
+    return {p: creative.phase_status(c, p, state) for p in ("idea", "lyrics")}
+
+
+def test_song_needs_a_chosen_take_and_a_master(tmp_path, capsys):
+    project = make_project(tmp_path)
+    assert creative.cmd_approve(project, "idea", None, "") == 0
+    assert creative.cmd_approve(project, "lyrics", None, "") == 0
+    song = {"prompts": [{"id": "A", "axis": "tempo", "style": "138 BPM, female hook", "draws": ["P001"]}],
+            "takes": [{"file": "audio/takes/A_take01.mp3", "prompt": "A"}]}
+    path = project / "creative" / "song.json"
+    path.write_text(json.dumps(song), encoding="utf-8")
+    errors, warns, _ = creative.check_song(creative.Files(project))
+    assert errors == [] and "no take chosen yet" in warns
+    assert creative.cmd_approve(project, "song", None, "") == 1
+
+    song["chosen"] = {"file": "audio/takes/A_take01.mp3", "why": "the owner's pick"}
+    song["master"] = "audio/master.mp3"
+    path.write_text(json.dumps(song), encoding="utf-8")
+    assert "a take is chosen but the master file is missing" in creative.check_song(creative.Files(project))[0]
+    (project / "audio").mkdir()
+    (project / "audio" / "master.mp3").write_bytes(b"x")
+    assert creative.cmd_approve(project, "song", None, "picked") == 0
+
+    song["prompts"][0]["draws"] = ["P999"]
+    path.write_text(json.dumps(song), encoding="utf-8")
+    assert "prompt A draws on P999, which does not exist" in creative.check_song(creative.Files(project))[0]
 
 
 def test_approval_lifecycle(tmp_path, capsys):
