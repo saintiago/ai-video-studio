@@ -18,7 +18,7 @@ A music video starts from an idea, not from a shot list. Each phase is written b
 |---|---|---|---|---|
 | 1. Idea | Research pool; the song's premise, conflict, progression, message, motifs | The owner's `creative/brief.md` | Yes | [phases/01_idea.md](phases/01_idea.md) |
 | 2. Lyrics | Verses in which every line names its source in the pool | Idea | Yes | [phases/02_lyrics.md](phases/02_lyrics.md) |
-| 3. Song | Reference-song research, a range of music prompts, takes, the chosen master; then stems and beatmap (Stage 1) | Lyrics | Yes, by ear; what is heard reopens phase 2 | [phases/03_song.md](phases/03_song.md) |
+| 3. Song | The owner's sound references and the tool that matches them, a range of music prompts, takes (generated here, or by the owner in a tool with no API), the chosen master; the words reconciled with what was recorded; then stems and beatmap (Stage 1) | Lyrics | Yes, by ear; what is heard reopens phase 2 | [phases/03_song.md](phases/03_song.md) |
 | 4. Story | An open-ended, metaphorical story carrying the song's mood, characters and setting | Idea, Song | Optional | not written yet |
 | 5. Screenplay | The shot list, **timed against the beatmap**: each shot assigned to bars and sung lines, traced to a story beat and the idea, tagged by type (sung performance, dance, action, graphic) and risk; transitions and HUD overlays. The two or three riskiest shots are tried as paid drafts before approval | Story, beatmap | Yes | not written yet |
 | 6. Storyboard | Casting with a short test clip (do the characters hold their look?), location looks, the previs with HyperFrames overlays, then **plates composed to match the previs camera** | Screenplay | Yes, at casting and at the end | not written yet |
