@@ -33,7 +33,11 @@ PHASES = {
     "lyrics": {"files": ["lyrics.json"], "needs": ["idea"]},
     "song": {"files": ["song.json"], "needs": ["lyrics"]},
     "story": {"files": ["story.json"], "needs": ["idea", "song"]},
+    "screenplay": {"files": ["screenplay.json"], "needs": ["story"]},
 }
+SHOT_KINDS = {"performance", "action", "still", "graphic"}  # how a shot is made (phases/05_screenplay.md)
+SHOT_AUDIO = {"vocals", "drums", "no_vocals", "none"}
+CLIP_MIN_S, CLIP_MAX_S = 4, 12  # the video model bills whole seconds from 4; long clips drift
 QUOTE_WORDS = 15  # longest verbatim quote kept in the pool
 
 
@@ -270,6 +274,82 @@ def render_story(files: Files) -> str:
     return "\n".join(out) + "\n"
 
 
+def shot_seconds(play: dict, shot: dict) -> tuple[float, float]:
+    """Start and length of a shot in seconds, from the grid (beats are counted from the first bar)."""
+    beat = 60.0 / float(play["grid"]["bpm"])
+    return float(play["grid"]["first_beat_s"]) + shot["start"] * beat, shot["beats"] * beat
+
+
+def check_screenplay(files: Files) -> tuple[list, list, list]:
+    errors, warns, info = [], [], []
+    story, play = files.load("story.json"), files.load("screenplay.json")
+    if play is None:
+        return ["screenplay.json is missing"], warns, info
+    if story is None:
+        return ["the screenplay needs story.json"], warns, info
+    grid = play.get("grid") or {}
+    for field in ("bpm", "first_beat_s", "total_beats"):
+        if not isinstance(grid.get(field), (int, float)):
+            errors.append(f"the grid has no {field}")
+    if errors:
+        return errors, warns, info
+    scenes = {s.get("id") for s in story.get("scenes", [])}
+    shots = _ids(play.get("shots"), "shot", errors)
+    cursor, used, generated = 0, set(), 0.0
+    for key, s in shots.items():
+        if not isinstance(s.get("start"), int) or not isinstance(s.get("beats"), int) or s.get("beats", 0) < 1:
+            errors.append(f"shot {key} needs a whole start beat and a length of at least one beat")
+            continue
+        if s["start"] != cursor:
+            errors.append(f"shot {key} starts on beat {s['start']}, but the shot before it ends on beat {cursor}")
+        cursor = s["start"] + s["beats"]
+        if s.get("scene") not in scenes:
+            errors.append(f"shot {key} names scene {s.get('scene')}, which the story does not have")
+        used.add(s.get("scene"))
+        if s.get("kind") not in SHOT_KINDS:
+            errors.append(f"shot {key} has kind {s.get('kind')}; use one of {', '.join(sorted(SHOT_KINDS))}")
+        if s.get("audio") not in SHOT_AUDIO:
+            errors.append(f"shot {key} has audio {s.get('audio')}; use one of {', '.join(sorted(SHOT_AUDIO))}")
+        if not s.get("sees"):
+            errors.append(f"shot {key} does not say what is seen")
+        if s.get("kind") == "performance" and not s.get("line"):
+            errors.append(f"shot {key} is a performance with no line to speak or sing")
+        if s.get("kind") in ("performance", "action"):
+            seconds = shot_seconds(play, s)[1]
+            generated += max(CLIP_MIN_S, -(-seconds // 1))
+            if seconds > CLIP_MAX_S:
+                warns.append(f"shot {key} runs {seconds:.1f}s as one clip; split it or expect drift")
+    if shots and cursor != grid["total_beats"]:
+        errors.append(f"the shots end on beat {cursor}, but the song has {grid['total_beats']} beats")
+    for sc in sorted(scenes - used):
+        warns.append(f"scene {sc} of the story has no shot")
+    for t in play.get("tests") or []:
+        if t.get("shot") not in shots:
+            errors.append(f"test names shot {t.get('shot')}, which does not exist")
+    if not play.get("tests"):
+        warns.append("no test shots named; the riskiest shots are tried before the screenplay is approved")
+    kinds = {k: sum(1 for s in shots.values() if s.get("kind") == k) for k in sorted(SHOT_KINDS)}
+    info.append(f"{len(shots)} shots: " + ", ".join(f"{n} {k}" for k, n in kinds.items() if n))
+    info.append(f"{generated:.0f} seconds of video to generate (clips are billed in whole seconds, {CLIP_MIN_S} at least)")
+    return errors, warns, info
+
+
+def render_screenplay(files: Files) -> str:
+    play = files.load("screenplay.json")
+    out = ["# Screenplay", "", play.get("how", ""), "",
+           "| Shot | Time | Bars | Scene | Kind | Hears | What we see | Line | Overlay | Risk |",
+           "|---|---|---|---|---|---|---|---|---|---|"]
+    for s in play.get("shots", []):
+        t0, length = shot_seconds(play, s)
+        bar, beat = divmod(s["start"], 4)
+        out.append(f"| {s.get('id')} | {int(t0 // 60)}:{t0 % 60:04.1f} +{length:.1f}s | {bar}.{beat + 1} +{s['beats']}b | "
+                   f"{s.get('scene')} | {s.get('kind')} | {s.get('audio')} | {s.get('sees', '')} | {s.get('line', '')} | "
+                   f"{s.get('overlay', '')} | {s.get('risk', '')} |")
+    out += ["", "## Tests before approval", ""]
+    out += [f"- **{t.get('shot')}**: {t.get('question', '')}" for t in play.get("tests") or []]
+    return "\n".join(out) + "\n"
+
+
 def render_song(files: Files) -> str:
     song = files.load("song.json")
     out = ["# The song", "", "## Prompts", "", "| Id | What it varies | Style | Draws on |", "|---|---|---|---|"]
@@ -327,7 +407,8 @@ def render_lyrics(files: Files) -> str:
 
 
 CHECKS = {"idea": (check_idea, render_idea, "idea"), "lyrics": (check_lyrics, render_lyrics, "lyrics"),
-          "song": (check_song, render_song, "song"), "story": (check_story, render_story, "story")}
+          "song": (check_song, render_song, "song"), "story": (check_story, render_story, "story"),
+          "screenplay": (check_screenplay, render_screenplay, "screenplay")}
 
 
 def run_check(phase: str, files: Files) -> list:
@@ -385,7 +466,7 @@ def cmd_status(project: Path) -> int:
     for phase in PHASES:
         rec = state.get(phase) or {}
         extra = f"  {rec.get('approved_at', '')}  {rec.get('note', '')}".rstrip()
-        print(f"{phase:8} {phase_status(creative, phase, state):9}{extra}")
+        print(f"{phase:10} {phase_status(creative, phase, state):9}{extra}")
     return 0
 
 
