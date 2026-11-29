@@ -64,6 +64,7 @@ measurements are English only and say nothing final about rhythm: that is settle
 | Rhythm | Paired lines match in length and stress; a line can be sung in one breath |
 | Hook | The chorus stays in the head and carries the message without stating it |
 | Own words | Nothing echoes a line of a reference; no stock phrase survives |
+| Fit | It keeps every fixed point of the brief and suits the form of the genre: line length, chorus habit, who answers whom |
 
 The critic reads the measurements in `lyrics.md` next to the lines. For Rhyme and Rhythm it cites the table;
 for Punch it quotes the line.

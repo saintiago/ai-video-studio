@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import sys
 from datetime import datetime, timezone
@@ -66,6 +67,12 @@ def _ids(items: list, what: str, errors: list) -> dict:
     return out
 
 
+def longest_quote(text: str) -> int:
+    """Words in the longest passage between quotation marks (an apostrophe inside a word is not one)."""
+    spans = re.findall(r"\"([^\"]+)\"|“([^”]+)”|(?<!\w)'(.+?)'(?!\w)", text)
+    return max((len("".join(s).split()) for s in spans), default=0)
+
+
 def _draws(owner: str, draws, known: set, errors: list) -> None:
     if not draws:
         errors.append(f"{owner} draws on nothing")
@@ -85,7 +92,7 @@ def check_idea(files: Files) -> tuple[list, list, list]:
             errors.append(f"{key} has no text")
         if not e.get("source"):
             errors.append(f"{key} has no source")
-        if e.get("kind") == "quote" and len(e.get("text", "").split()) > QUOTE_WORDS:
+        if longest_quote(e.get("text", "")) > QUOTE_WORDS:
             warns.append(f"{key} quotes more than {QUOTE_WORDS} words; keep the phrase, paraphrase the rest")
     if idea is None:
         return errors + ["idea.json is missing"], warns, info

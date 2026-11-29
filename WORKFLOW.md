@@ -32,7 +32,7 @@ Until a later phase has its brief, follow the Stages below for it.
 3. **The critic is a fresh agent.** It receives the candidate, the pool and the phase's rubric: never the writer's reasoning, never earlier rounds. It scores each rubric item 1 to 5, quotes the evidence for each score, names the three weakest places, and says which direction a fix lies in. It does not rewrite.
 4. **The writer revises**, and may keep something against the critic by writing the reason in the round's `notes.md`.
 5. **Specifics beat polish.** If a revision made a line or beat safer or more general, it is reverted. The critic flags every such change.
-6. **Stop rule.** Three rounds at most. Stop sooner when no rubric item of the leading candidate scores below 4, or when a round fails to raise its total (the earlier version then stands).
+6. **Stop rule.** Three rounds at most. Stop sooner when no rubric item of the leading candidate scores below 4, or when a round moves its total by less than 2: two fresh critics differ by a point or two on the same text, so that is a plateau. The later version stands unless its total fell by 2 or more.
 7. **The owner chooses.** The two leading candidates go to the owner with a paragraph on how they differ and every unresolved disagreement between writer and critic. The owner picks, edits or sends it back.
 
 Rounds are kept: `creative/rounds/<phase>/r<N>/<a|b|c>/` holds each candidate's files and its `review.json` (`{"scores": {"<item>": {"score": 4, "evidence": "…", "fix": "…"}}, "weakest": ["…"], "total": 27}`), and `r<N>/notes.md` the writer's replies.

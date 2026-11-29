@@ -157,9 +157,14 @@ def test_lyrics_errors_and_warnings(tmp_path):
 def test_long_quote_warns(tmp_path):
     project = make_project(tmp_path)
     pool = json.loads(json.dumps(POOL))
-    pool["entries"].append({"id": "P004", "kind": "quote", "text": " ".join(["word"] * 16), "source": "https://example.org/q"})
+    long = " ".join(["word"] * 16)
+    pool["entries"].append({"id": "P004", "kind": "quote", "text": f'He said: "{long}"', "source": "https://example.org/q"})
+    pool["entries"].append({"id": "P005", "kind": "quote", "source": "https://example.org/q",
+                            "text": f"A long paraphrase of what the keeper's log says, {long}, then only 'the short phrase' is quoted."})
     (project / "creative" / "pool.json").write_text(json.dumps(pool), encoding="utf-8")
-    assert any("P004 quotes more than" in w for w in creative.check_idea(creative.Files(project))[1])
+    warns = creative.check_idea(creative.Files(project))[1]
+    assert any("P004 quotes more than" in w for w in warns)
+    assert not any("P005" in w for w in warns)
 
 
 # --- approvals ------------------------------------------------------------------------------

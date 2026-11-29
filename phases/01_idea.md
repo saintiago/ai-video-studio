@@ -79,6 +79,10 @@ the critic sees it.
 | Images | The motifs are concrete, singable and filmable, and they change meaning as the song moves |
 | Freshness | It is not the first version anyone would think of, and `avoids` names that version truthfully |
 | Scale | It fits one song of about three minutes without summarising |
+| Fit | It keeps every fixed point of the brief and every one of the owner's own words, and suits the form of the genre asked for |
+
+A pool entry's `use` is a note for the researcher's benefit. An idea assembled from `use` notes as given is
+the first idea this pool suggests; the critic marks Roots and Freshness down for it.
 
 ## 4. What the owner receives
 
