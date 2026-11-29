@@ -37,10 +37,22 @@ Rules for an entry:
 ```
 `kind`: `given`, `history`, `myth`, `fact`, `work`, `quote`, `term`, `image`, `account`, `counterview`.
 
-## 2. Compose three ideas
+## 2. Pitch first
 
-Three candidates that differ in where they stand, not in wording: a different side of the conflict, a
-different speaker, a different ending. Each one:
+Before any idea is developed, write ten to twelve pitches and show them to the owner. A pitch is three
+lines: a title, the hook as it might be sung, and one sentence saying why someone would want to hear this
+song. Make them differ wildly: funny, cruel, sincere, stupid, a different speaker, a different genre move.
+A pitch that is clever and that nobody would put on twice is not kept.
+
+The owner picks up to three, or says none of them, in which case this step is done again from a different
+direction. Nothing is developed, criticised or scored before a pitch has the owner's interest: three rounds
+of critique can make a dull idea tidy, not exciting. (Learned on the first run, where three well-sourced
+ideas scored 24 to 26 of 35, the best of them was developed through lyrics to song previews, and the owner
+then judged the idea lame from the beginning.)
+
+## 3. Develop the chosen pitches
+
+One candidate per chosen pitch, differing in where they stand, not in wording. Each one:
 
 ```json
 {
@@ -68,10 +80,11 @@ different speaker, a different ending. Each one:
 Run `tools/creative.py --project <project> check idea --candidate creative/rounds/idea/r1/a` on each before
 the critic sees it.
 
-## 3. Rubric for the critic
+## 4. Rubric for the critic
 
 | Item | 5 means |
 |---|---|
+| Pull | From the title and the hook alone, someone wants to hear the song. This item is scored first; an idea at 3 or below here is reported as not good enough whatever else it scores |
 | Roots | The idea could not have been written without this pool; its best parts come from the strangest findings |
 | Conflict | Both forces have weight; neither is a straw man; the stakes hurt either way |
 | Progression | Every beat changes something; no beat can be removed; the end is earned by what came before |
@@ -84,7 +97,7 @@ the critic sees it.
 A pool entry's `use` is a note for the researcher's benefit. An idea assembled from `use` notes as given is
 the first idea this pool suggests; the critic marks Roots and Freshness down for it.
 
-## 4. What the owner receives
+## 5. What the owner receives
 
 The two leading candidates as `idea.md`, a paragraph on how they differ, any point the writer and the critic
 still disagree on, and the ten pool entries that did the most work. After the owner's choice and edits:

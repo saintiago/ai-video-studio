@@ -34,6 +34,7 @@ Until a later phase has its brief, follow the Stages below for it.
 5. **Specifics beat polish.** If a revision made a line or beat safer or more general, it is reverted. The critic flags every such change.
 6. **Stop rule.** Three rounds at most. Stop sooner when no rubric item of the leading candidate scores below 4, or when a round moves its total by less than 2: two fresh critics differ by a point or two on the same text, so that is a plateau. The later version stands unless its total fell by 2 or more.
 7. **The owner chooses.** The two leading candidates go to the owner with a paragraph on how they differ and every unresolved disagreement between writer and critic. The owner picks, edits or sends it back.
+8. **Say when none is good enough.** If the leading candidate averages under 4 a rubric item when the rounds end, the agent says so first, in plain words, and recommends starting the phase again from a different direction. It does not present the best of a weak set as a choice between two options.
 
 Rounds are kept: `creative/rounds/<phase>/r<N>/<a|b|c>/` holds each candidate's files and its `review.json` (`{"scores": {"<item>": {"score": 4, "evidence": "…", "fix": "…"}}, "weakest": ["…"], "total": 27}`), and `r<N>/notes.md` the writer's replies.
 
