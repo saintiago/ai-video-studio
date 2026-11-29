@@ -72,13 +72,15 @@ def analyze_line(text: str) -> dict:
     phones: list[str] = []
     stress: list[str] = []
     guessed: list[str] = []
-    for word in words:
+    for n, word in enumerate(words):
         ph, was_guessed = word_phones(word)
         if was_guessed:
             guessed.append(word)
         vowels = [p for p in ph if _is_vowel(p)]
         if len(vowels) == 1:
-            marks = ["x" if word.lower().strip("'") in WEAK_WORDS else "/"]  # "a." (a letter name) stays stressed
+            # "a." (a letter name) stays stressed, and so does the word a line ends on: it carries the rhyme
+            weak = word.lower().strip("'") in WEAK_WORDS and n < len(words) - 1
+            marks = ["x" if weak else "/"]
         else:
             marks = [{"1": "/", "2": "\\", "0": "x"}[v[-1]] for v in vowels]
         stress.extend(marks)

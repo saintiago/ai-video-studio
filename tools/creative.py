@@ -27,8 +27,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import prosody  # noqa: E402
 
 # In order. `files` are the phase's own artefacts; `needs` are the phases it is built on.
+# The pool is not pinned by an approval: research keeps adding to it, and ids are never reused.
 PHASES = {
-    "idea": {"files": ["pool.json", "idea.json"], "needs": []},
+    "idea": {"files": ["idea.json"], "needs": []},
     "lyrics": {"files": ["lyrics.json"], "needs": ["idea"]},
 }
 QUOTE_WORDS = 15  # longest verbatim quote kept in the pool

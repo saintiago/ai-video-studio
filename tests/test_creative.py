@@ -91,6 +91,13 @@ def test_spelled_letters_are_sung_by_name():
     assert prosody.rhyme_kind(a, prosody.analyze_line("to start the day.")) == "perfect"
 
 
+def test_line_final_weak_word_carries_the_rhyme():
+    line = prosody.analyze_line
+    assert prosody.rhyme_kind(line("Get the owl, we don't know how"), line("Later, later, get it now")) == "perfect"
+    assert prosody.rhyme_kind(line("The cash came in"), line("The shell wore thin")) == "perfect"
+    assert line("in the dark")["stress"] == "xx/"
+
+
 def test_shared_tail_counts_matching_vowels():
     a, b = prosody.analyze_line("holy water"), prosody.analyze_line("slowly falter")
     assert prosody.rhyme_kind(a, b) == "slant"
