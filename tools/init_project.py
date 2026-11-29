@@ -17,7 +17,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 COMMON_DIRS = ("config", "refs", "plates", "clips_480p", "clips_720p", "thumbnails", "scripts", "renders")
-MUSIC_DIRS = ("audio/stems", "mocap_clips")
+MUSIC_DIRS = ("audio/stems", "mocap_clips", "creative/refs")
+
+BRIEF = """# Brief
+
+Yours to write. Phase 1 (`phases/01_idea.md`) starts from this file and the files in `creative/refs/`.
+
+## The idea
+What the song is about, in your own words. Half a thought is enough.
+
+## Clues
+Images, phrases, feelings, a scene you already see, a line you already hear.
+
+## References
+Songs, films, books, people, events, links. Say what you take from each.
+
+## Fixed points
+Anything already decided: language, length, genre, who sings, what it must not be.
+"""
 NARRATIVE_DIRS = ("voice_refs", "blockouts")
 
 
@@ -75,6 +92,8 @@ def main() -> int:
 
     (proj / "project.json").write_text(json.dumps(starter_config(args.slug, args.narrative), indent=2) + "\n", encoding="utf-8")
     (proj / "config" / "shots.json").write_text(json.dumps(starter_shots(args.narrative), indent=2) + "\n", encoding="utf-8")
+    if not args.narrative:
+        (proj / "creative" / "brief.md").write_text(BRIEF, encoding="utf-8")
     kind = "narrative (Track B)" if args.narrative else "music video (Track A)"
     (proj / "README.md").write_text(
         f"# {args.slug}\n\n"

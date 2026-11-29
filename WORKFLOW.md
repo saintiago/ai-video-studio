@@ -10,6 +10,45 @@ Every tool takes explicit paths or a `--project`; nothing is tied to one machine
 
 ---
 
+## From Idea to Video: the Seven Phases
+
+A music video starts from an idea, not from a shot list. Each phase is written by an agent, argued with by a critic, and approved by the owner where marked. The phases are *what gets decided, in which order*; the Stages further down are the machinery phases 3, 6 and 7 run on.
+
+| Phase | Produces | Built on | Owner approves | Brief |
+|---|---|---|---|---|
+| 1. Idea | Research pool; the song's premise, conflict, progression, message, motifs | The owner's `creative/brief.md` | Yes | [phases/01_idea.md](phases/01_idea.md) |
+| 2. Lyrics | Verses in which every line names its source in the pool | Idea | Yes | [phases/02_lyrics.md](phases/02_lyrics.md) |
+| 3. Song | Reference-song research, a range of music prompts, takes, the chosen master; then stems and beatmap (Stage 1) | Lyrics | Yes; what is heard reopens phase 2 | not written yet |
+| 4. Story | An open-ended, metaphorical story carrying the song's mood, characters and setting | Idea, Song | Optional | not written yet |
+| 5. Screenplay | The shot list, **timed against the beatmap**: each shot assigned to bars and sung lines, traced to a story beat and the idea, tagged by type (sung performance, dance, action, graphic) and risk; transitions and HUD overlays. The two or three riskiest shots are tried as paid drafts before approval | Story, beatmap | Yes | not written yet |
+| 6. Storyboard | Casting with a short test clip (do the characters hold their look?), location looks, the previs with HyperFrames overlays, then **plates composed to match the previs camera** | Screenplay | Yes, at casting and at the end | not written yet |
+| 7. Video | `480p` drafts of every shot, finals only of approved shots, the gate, the master | Storyboard | Yes, on the drafts | not written yet |
+
+Until a later phase has its brief, follow the Stages below for it.
+
+### The loop every phase runs
+1. **Several candidates, not one.** Round 1 writes three that differ in substance (another side of the conflict, another voice, another structure), not in wording.
+2. **Check before critique.** `tools/creative.py check <phase> --candidate <folder>` must pass. It verifies the trace (below) and writes the readable view.
+3. **The critic is a fresh agent.** It receives the candidate, the pool and the phase's rubric: never the writer's reasoning, never earlier rounds. It scores each rubric item 1 to 5, quotes the evidence for each score, names the three weakest places, and says which direction a fix lies in. It does not rewrite.
+4. **The writer revises**, and may keep something against the critic by writing the reason in the round's `notes.md`.
+5. **Specifics beat polish.** If a revision made a line or beat safer or more general, it is reverted. The critic flags every such change.
+6. **Stop rule.** Three rounds at most. Stop sooner when no rubric item of the leading candidate scores below 4, or when a round fails to raise its total (the earlier version then stands).
+7. **The owner chooses.** The two leading candidates go to the owner with a paragraph on how they differ and every unresolved disagreement between writer and critic. The owner picks, edits or sends it back.
+
+Rounds are kept: `creative/rounds/<phase>/r<N>/<a|b|c>/` holds each candidate's files and its `review.json` (`{"scores": {"<item>": {"score": 4, "evidence": "…", "fix": "…"}}, "weakest": ["…"], "total": 27}`), and `r<N>/notes.md` the writer's replies.
+
+### The trace
+Everything names what it was built from, as data: pool entries are `P001…`, the idea's beats `B1…`, its motifs `M1…`, and every beat, motif and lyric line carries a `draws` list. `creative.py check` fails on anything that draws on nothing or on an id that does not exist, and reports beats with no section and motifs never used. References are studied for what they do and never copied: a quotation in the pool keeps 15 words at most, and no line or title is taken from a reference work.
+
+### Approvals
+```bash
+.venv/bin/python tools/creative.py --project projects/<slug> status
+.venv/bin/python tools/creative.py --project projects/<slug> approve idea --candidate creative/rounds/idea/r2/b --note "b, with the ending of a"
+```
+`approve` is run only on the owner's word. It copies the chosen candidate into `creative/`, and pins its hash in `creative/state.json`. From then on `status` reads `approved`; `changed` once the file is edited; `stale` when a phase it was built on has changed since. A later phase is never approved on top of one that is not `approved`.
+
+---
+
 ## Money Rules (apply to every paid step)
 
 1. **Dry-run first.** `--dry-run` prints the redacted payload and the estimated cost and calls nothing.
@@ -25,7 +64,7 @@ Every tool takes explicit paths or a `--project`; nothing is tied to one machine
 1. **Scaffold:**
    - Track A: `.venv/bin/python tools/init_project.py <slug>`
    - Track B: `.venv/bin/python tools/init_project.py <slug> --narrative`
-   - Creates `config/`, `refs/`, `plates/`, `clips_480p/`, `clips_720p/`, `renders/`, `thumbnails/`, `scripts/`, plus `audio/stems/` + `mocap_clips/` (Track A) or `voice_refs/` + `blockouts/` (Track B), a starter `project.json` and `config/shots.json`.
+   - Creates `config/`, `refs/`, `plates/`, `clips_480p/`, `clips_720p/`, `renders/`, `thumbnails/`, `scripts/`, plus `audio/stems/` + `mocap_clips/` (Track A) or `voice_refs/` + `blockouts/` (Track B), a starter `project.json` and `config/shots.json`. Track A also gets `creative/brief.md`, where phase 1 starts.
 2. **Track A (Music Video Audio — `$0.08` / song):**
    - Generate 2–3 takes with `tools/gen_music.py` (`lyria-3.5`) and save the winner as `audio/master.mp3`.
    - Run `tools/analyze_audio.py --project projects/<slug>`: Demucs stems (`vocals`, `drums`, `bass`, `other`, `no_vocals`) land in `audio/stems/htdemucs/` and the beatmap in `config/beatmap_clean.json`.

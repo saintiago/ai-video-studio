@@ -20,6 +20,9 @@ torchaudio==2.6.0
 demucs==4.1.0
 faster-whisper==1.2.1
 
+# Lyric measurements (prosody.py): the CMU pronouncing dictionary
+cmudict==1.1.3
+
 # Gemini / Lyria tools (gen_music.py, gen_plates.py, gen_video.py)
 google-genai==3.6.1
 PyYAML==6.0.4

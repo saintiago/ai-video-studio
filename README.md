@@ -4,7 +4,8 @@ Reusable end-to-end pipeline for AI music videos and directed narrative shorts (
 
 This repository holds the workflow and the tools. Projects (audio, plates, clips, renders) live under `projects/`, which is not tracked.
 
-- **[WORKFLOW.md](WORKFLOW.md)** — the stage-by-stage production playbook, the money rules, and the `project.json` / shot-list reference.
+- **[WORKFLOW.md](WORKFLOW.md)** — the seven phases from idea to video, the stage-by-stage production playbook, the money rules, and the `project.json` / shot-list reference.
+- **[phases/](phases/)** — the brief each creative phase is run from (so far: the Idea and the Lyrics).
 
 ## Setup
 
@@ -22,6 +23,7 @@ Also needed on the machine: `ffmpeg` + `ffprobe`, `cloudflared` (serves audio/vi
 
 ```text
 ├── WORKFLOW.md                # Production playbook + project reference
+├── phases/                    # Briefs for the creative phases (idea, lyrics, ...)
 ├── requirements.txt           # Pinned Python dependencies
 ├── tools/                     # The pipeline (table below)
 ├── tests/                     # Offline tests for resume, spend cap, sync decisions, timeline
@@ -37,6 +39,8 @@ Also needed on the machine: `ffmpeg` + `ffprobe`, `cloudflared` (serves audio/vi
 | Stage | Tool | What it does |
 |---|---|---|
 | Scaffold | `init_project.py` | New project skeleton (`--narrative` for Track B) |
+| Idea, lyrics | `creative.py` | Check that every beat and line traces to its source, write the readable view, record approvals |
+| | `prosody.py` | Syllables, stress and end rhymes of a lyrics file (English) |
 | Audio | `gen_music.py` | Lyria 3.5 song takes |
 | | `analyze_audio.py` | Demucs stems + beatmap + Whisper word timestamps (`--project`) |
 | | `gate_vocals.py` | Word-gated vocal slice for one window |
