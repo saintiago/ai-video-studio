@@ -32,6 +32,7 @@ PHASES = {
     "idea": {"files": ["idea.json"], "needs": []},
     "lyrics": {"files": ["lyrics.json"], "needs": ["idea"]},
     "song": {"files": ["song.json"], "needs": ["lyrics"]},
+    "story": {"files": ["story.json"], "needs": ["idea", "song"]},
 }
 QUOTE_WORDS = 15  # longest verbatim quote kept in the pool
 
@@ -196,6 +197,79 @@ def check_song(files: Files) -> tuple[list, list, list]:
     return errors, warns, info
 
 
+def check_story(files: Files) -> tuple[list, list, list]:
+    errors, warns, info = [], [], []
+    pool, idea, lyrics, story = (files.load(n) for n in ("pool.json", "idea.json", "lyrics.json", "story.json"))
+    if story is None:
+        return ["story.json is missing"], warns, info
+    if idea is None or lyrics is None:
+        return ["the story needs idea.json and lyrics.json"], warns, info
+    beats = {b.get("id") for b in idea.get("progression", [])}
+    motifs = {m.get("id") for m in idea.get("motifs", [])}
+    known = {e.get("id") for e in (pool or {}).get("entries", [])} | beats | motifs
+    sections = {s.get("id") for s in lyrics.get("sections", [])}
+    for field in ("title", "logline", "world", "look", "open", "avoids"):
+        if not story.get(field):
+            errors.append(f"story has no {field}")
+    characters = _ids(story.get("characters"), "character", errors)
+    locations = _ids(story.get("locations"), "location", errors)
+    for what, items in (("character", characters), ("location", locations)):
+        for key, it in items.items():
+            if not it.get("look"):
+                errors.append(f"{what} {key} has no look")
+            _draws(f"{what} {key}", it.get("draws"), known, errors)
+    if not characters:
+        errors.append("the story has no characters")
+    if not locations:
+        errors.append("the story has no locations")
+    scenes = _ids(story.get("scenes"), "scene", errors)
+    covered, shown = set(), set()
+    for key, s in scenes.items():
+        for field in ("what", "turn"):
+            if not s.get(field):
+                errors.append(f"scene {key} has no {field}")
+        if s.get("beat") not in beats:
+            errors.append(f"scene {key} names beat {s.get('beat')}, which the idea does not have")
+        if s.get("location") not in locations:
+            errors.append(f"scene {key} is set in {s.get('location')}, which is not a location")
+        for c in s.get("characters") or []:
+            if c not in characters:
+                errors.append(f"scene {key} names character {c}, who does not exist")
+        for sec in s.get("sections") or []:
+            if sec not in sections:
+                errors.append(f"scene {key} names section {sec}, which the lyrics do not have")
+        if not s.get("sections"):
+            errors.append(f"scene {key} is not placed on any section of the song")
+        covered.update(s.get("sections") or [])
+        shown.update(s.get("motifs") or [])
+        _draws(f"scene {key}", (s.get("draws") or []) + (s.get("motifs") or []), known, errors)
+    for sec in [s.get("id") for s in lyrics.get("sections", []) if s.get("id") not in covered]:
+        warns.append(f"section {sec} of the song has no scene")
+    for m in sorted(motifs - shown):
+        warns.append(f"motif {m} of the idea is never shown")
+    info.append(f"{len(scenes)} scenes, {len(characters)} characters, {len(locations)} locations")
+    return errors, warns, info
+
+
+def render_story(files: Files) -> str:
+    story = files.load("story.json")
+    out = [f"# {story.get('title', '')}", "", f"**Logline.** {story.get('logline', '')}", "",
+           f"**World.** {story.get('world', '')}", "", f"**Look.** {story.get('look', '')}", "",
+           f"**Left open.** {story.get('open', '')}", "", f"**What it avoids.** {story.get('avoids', '')}", "",
+           "## Characters", "", "| Id | Name | Role | Look | Draws on |", "|---|---|---|---|---|"]
+    out += [f"| {c.get('id')} | {c.get('name', '')} | {c.get('role', '')} | {c.get('look', '')} | {_cite(c.get('draws'))} |"
+            for c in story.get("characters", [])]
+    out += ["", "## Locations", "", "| Id | Name | Look | Draws on |", "|---|---|---|---|"]
+    out += [f"| {loc.get('id')} | {loc.get('name', '')} | {loc.get('look', '')} | {_cite(loc.get('draws'))} |"
+            for loc in story.get("locations", [])]
+    out += ["", "## Scenes", "", "| Scene | Song sections | Beat | Where | Who | What we see | What changes | Motifs |",
+            "|---|---|---|---|---|---|---|---|"]
+    out += [f"| {s.get('id')} | {' '.join(s.get('sections') or [])} | {s.get('beat', '')} | {s.get('location', '')} | "
+            f"{' '.join(s.get('characters') or [])} | {s.get('what', '')} | {s.get('turn', '')} | {_cite(s.get('motifs'))} |"
+            for s in story.get("scenes", [])]
+    return "\n".join(out) + "\n"
+
+
 def render_song(files: Files) -> str:
     song = files.load("song.json")
     out = ["# The song", "", "## Prompts", "", "| Id | What it varies | Style | Draws on |", "|---|---|---|---|"]
@@ -253,7 +327,7 @@ def render_lyrics(files: Files) -> str:
 
 
 CHECKS = {"idea": (check_idea, render_idea, "idea"), "lyrics": (check_lyrics, render_lyrics, "lyrics"),
-          "song": (check_song, render_song, "song")}
+          "song": (check_song, render_song, "song"), "story": (check_story, render_story, "story")}
 
 
 def run_check(phase: str, files: Files) -> list:
