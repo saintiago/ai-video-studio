@@ -59,6 +59,10 @@ def main() -> int:
     nav = "".join(f'<a href="#{ids[g]}">{html.escape(g)}</a>' for g in groups)
     body = "".join(f'<h2 id="{ids[g]}">{html.escape(g)}</h2>{"".join(cards)}' for g, cards in groups.items())
     locked = "".join(f"<dt>{html.escape(k)}</dt><dd>{html.escape(v)}</dd>" for k, v in (c.get("locked") or {}).items())
+    moves = "".join(f"<dt>{html.escape(m.get('name', ''))}</dt><dd>{html.escape(m.get('what', ''))}</dd>"
+                    for m in c.get("moves") or [])
+    if moves:
+        locked += '</dl><h2>Her moves</h2><dl>' + moves
     lists = "".join(f"<h2>{title}</h2><ul>{''.join(f'<li>{html.escape(x)}</li>' for x in c.get(key) or [])}</ul>"
                     for key, title in (("open", "Still to decide"), ("never", "Never")) if c.get(key))
     page = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '
