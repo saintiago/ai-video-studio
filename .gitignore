@@ -20,3 +20,4 @@ studio/assets/
 *.mkv
 *.blend
 *.blend1
+shared/characters/*/
